@@ -131,7 +131,21 @@ const App = {
       <div class="nav-item ${item.id === this.currentModule ? 'active' : ''}" onclick="App.loadModule('${item.id}')" id="nav-${item.id}">
         <i class="fas ${item.icon}"></i> ${item.label}
       </div>`).join('')}
-    </div>`).join('');
+    </div>`).join('') + `
+    <div style="padding:12px 10px;border-top:1px solid #1f2937;margin-top:8px">
+      <div style="padding:8px 10px;margin-bottom:8px;background:#0f172a;border-radius:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:32px;height:32px;background:linear-gradient(135deg,#00c853,#1565c0);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">${this.currentUser?.avatar||'U'}</div>
+          <div style="min-width:0">
+            <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${this.currentUser?.name||'User'}</div>
+            <div style="font-size:10px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${this.currentUser?.org||''}</div>
+          </div>
+        </div>
+      </div>
+      <button onclick="App.logout()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:8px;color:#ef4444;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+        <i class="fas fa-sign-out-alt"></i> Sign Out
+      </button>
+    </div>`;
   },
 
   renderTopbar() {
@@ -152,15 +166,44 @@ const App = {
         <div style="position:relative">
           <button style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:18px;position:relative"><i class="fas fa-bell"></i><span class="notif-badge">7</span></button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="App.loadModule('settings')">
-          <div style="width:32px;height:32px;background:linear-gradient(135deg,#00c853,#1565c0);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${this.currentUser?.avatar||'U'}</div>
-          <div>
-            <div style="font-size:13px;font-weight:600">${this.currentUser?.name||'User'}</div>
-            <div style="font-size:11px;color:#94a3b8">${this.currentUser?.role||'Admin'}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="App.loadModule('settings')">
+            <div style="width:32px;height:32px;background:linear-gradient(135deg,#00c853,#1565c0);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">${this.currentUser?.avatar||'U'}</div>
+            <div>
+              <div style="font-size:13px;font-weight:600">${this.currentUser?.name||'User'}</div>
+              <div style="font-size:11px;color:#94a3b8">${this.currentUser?.role||'Admin'}</div>
+            </div>
           </div>
+          <button onclick="App.logout()" title="Logout" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#ef4444;border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;transition:all 0.2s;margin-left:4px" onmouseover="this.style.background='rgba(239,68,68,0.2)'" onmouseout="this.style.background='rgba(239,68,68,0.1)'">
+            <i class="fas fa-sign-out-alt"></i> <span style="font-size:12px;font-weight:600">Logout</span>
+          </button>
         </div>
       </div>
     </div>`;
+  },
+
+  logout() {
+    // Clear user session
+    this.currentUser = null;
+    this.currentModule = 'dashboard';
+    // Destroy charts
+    Object.values(this.charts).forEach(c => { try { c.destroy(); } catch(e){} });
+    this.charts = {};
+    // Remove map
+    if (this.map) { try { this.map.remove(); } catch(e){} this.map = null; }
+    this.markers = [];
+    // Show logout toast briefly then redirect to login
+    document.getElementById('app').innerHTML = `
+    <div id="login-screen">
+      <div style="text-align:center">
+        <div style="width:64px;height:64px;background:rgba(0,200,83,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:28px">👋</div>
+        <h2 style="font-size:20px;font-weight:700;color:#00c853;margin-bottom:8px">Logged Out Successfully</h2>
+        <p style="color:#94a3b8;font-size:13px;margin-bottom:24px">You have been securely signed out of GreenGrid AI.</p>
+        <div style="width:8px;height:8px;background:#00c853;border-radius:50%;display:inline-block;animation:pulse-green 1s infinite"></div>
+        <p style="color:#64748b;font-size:12px;margin-top:8px">Redirecting to login...</p>
+      </div>
+    </div>`;
+    setTimeout(() => this.renderLogin(), 1500);
   },
 
   toggleSidebar() {
